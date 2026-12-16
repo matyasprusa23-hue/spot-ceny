@@ -3,7 +3,7 @@ Stahuje ceny denního trhu OTE (EUR/MWh), kurz ČNB (z kurzovního lístku OTE)
 a výrobu elektřiny v ČR (Energy-Charts, Fraunhofer ISE – data původem z ENTSO-E)
 a ukládá je do docs/data/ote_RRRR.json. Spouští GitHub Actions dvakrát denně.
 
-- doplní chybějící dny od 1. 1. 2024 do zítřka (pokud už je zveřejněn)
+- doplní chybějící dny od 1. 1. 2023 do zítřka (pokud už je zveřejněn)
 - přepočítá dny s předběžným kurzem (kurz ČNB pro den dodávky ještě nebyl vyhlášen)
 - výpočty (okna, statistiky) dělá až web v prohlížeči
 """
@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 TZ = ZoneInfo("Europe/Prague")
-START = dt.date(2024, 1, 1)
+START = dt.date(2023, 1, 1)
 OTE = "https://www.ote-cr.cz"
 DATA = Path(__file__).resolve().parent.parent / "docs" / "data"
 HEADERS = {"User-Agent": "spot-ceny-dashboard (GitHub Actions; osobni projekt)"}
