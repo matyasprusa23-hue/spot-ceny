@@ -21,6 +21,7 @@
       <a href="#vyvoj">Vývoj</a>
       <a href="#extremy">Extrémy</a>
       <a href="#trend">Trend</a>
+      <a href="#mesice">Měsíce</a>
       <a href="#vzorce">Mapa cen</a>
     </div>
   </div>
@@ -154,6 +155,29 @@
     <div class="trend-grid" id="trendGrid"></div>
   </section>
 
+  <!-- MĚSÍČNÍ PRŮMĚRY -->
+  <section class="section" id="mesice">
+    <div class="section-head">
+      <div>
+        <h2>Průměry po měsících</h2>
+        <p class="lead">Měsíční průměr vybrané veličiny, každý rok jako jedna čára. Pod grafem je stejná tabulka v číslech.</p>
+      </div>
+      <div class="seg" id="monthSeg">
+        <button data-m="am">Dopolední špička</button>
+        <button data-m="pm" class="on">Odpolední špička</button>
+        <button data-m="avg">Průměr dne</button>
+      </div>
+    </div>
+    <div class="card">
+      <div id="chartMonths" class="chart h400" role="img" aria-label="Měsíční průměry po letech"></div>
+      <div class="legend" id="monthsLegend"></div>
+    </div>
+    <div class="card table-card">
+      <table class="mtable" id="monthTable"></table>
+      <p class="note" id="monthNote"></p>
+    </div>
+  </section>
+
   <!-- VZORCE -->
   <section class="section" id="vzorce">
     <div class="section-head">
@@ -200,23 +224,11 @@
       </div>
     </div>
 
-    <div class="two">
-      <div>
-        <h3>Hodiny se zápornou cenou</h3>
-        <p class="lead small">Součet hodin v měsíci, kdy byla cena pod nulou.</p>
-        <div class="card">
-          <div id="chartNeg" class="chart h320" role="img" aria-label="Počet hodin se zápornou cenou po měsících"></div>
-          <div class="legend" id="negLegend"></div>
-        </div>
-      </div>
-      <div>
-        <h3>Odpolední špička po měsících</h3>
-        <p class="lead small">Průměr nejdražšího odpoledního okna, srovnání let.</p>
-        <div class="card">
-          <div id="chartMonth" class="chart h320" role="img" aria-label="Měsíční průměr odpolední špičky po letech"></div>
-          <div class="legend" id="monthLegend"></div>
-        </div>
-      </div>
+    <h3>Hodiny se zápornou cenou</h3>
+    <p class="lead small">Součet hodin v měsíci, kdy byla cena pod nulou.</p>
+    <div class="card">
+      <div id="chartNeg" class="chart h320" role="img" aria-label="Počet hodin se zápornou cenou po měsících"></div>
+      <div class="legend" id="negLegend"></div>
     </div>
   </section>
 
@@ -237,7 +249,7 @@
   </section>
 
   <footer class="footer">
-    <p><strong>Jak se to počítá.</strong> Ceny denního trhu OTE, a.s. (bez DPH a poplatků) přepočtené kurzem ČNB pro den dodávky. Data od 1. 1. 2024. Od 1. 10. 2025 po 15 minutách (okno = 8 čtvrthodin), dříve po hodinách (okno = 2 hodiny). Okna nepřesahují poledne. Časy jsou v místním čase včetně přechodu na letní čas.</p>
+    <p><strong>Jak se to počítá.</strong> Ceny denního trhu OTE, a.s. (bez DPH a poplatků) přepočtené kurzem ČNB pro den dodávky. Data od 1. 1. 2023. Od 1. 10. 2025 po 15 minutách (okno = 8 čtvrthodin), dříve po hodinách (okno = 2 hodiny). Okna nepřesahují poledne. Časy jsou v místním čase včetně přechodu na letní čas.</p>
     <p id="updated"></p>
     <p><strong>Výroba.</strong> Data o výrobě a spotřebě pocházejí z <a href="https://energy-charts.info" target="_blank" rel="noopener">Energy-Charts</a> (Fraunhofer ISE, licence CC BY 4.0), původním zdrojem je ENTSO-E. Aktualizují se průběžně, takže poslední hodiny a budoucí dny mohou chybět.</p>
     <p class="muted">Zdroj: <a href="https://www.ote-cr.cz/cs/kratkodobe-trhy/elektrina/denni-trh" target="_blank" rel="noopener">OTE – denní trh</a> · kurz <a href="https://www.cnb.cz" target="_blank" rel="noopener">ČNB</a> · výroba <a href="https://energy-charts.info" target="_blank" rel="noopener">Energy-Charts</a> · grafy Apache ECharts</p>

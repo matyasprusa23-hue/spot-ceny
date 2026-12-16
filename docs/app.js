@@ -6,11 +6,11 @@
     text: '#f5f5f7', text2: '#a1a1a6', text3: '#6e6e73', grid: '#26262a', surface: '#161618',
     am: '#3987e5', pm: '#d95926', cheap: '#199e70', bar: '#4a4a4f', work: '#c3c2b7', weekend: '#d55181',
     solar: '#c98500', wind: '#3987e5', nuclear: '#6e6e73', fossil: '#8a5a44', load: '#f5f5f7',
-    y1: '#6e6e73', y2: '#a1a1a6', y3: '#f5f5f7'
+    yearPal: ['#5e5e64', '#85858b', '#b4b4b9', '#f5f5f7']
   };
   var MONTHS = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
   var charts = {};
-  var state = { all: null, today: null, heroDate: null, dayDate: null, range: '90', ext: 14, heat: '120', when: '90' };
+  var state = { all: null, today: null, heroDate: null, dayDate: null, range: '90', ext: 14, heat: '120', when: '90', metric: 'pm' };
 
   // ---------- pomocné ----------
   var $ = function (id) { return document.getElementById(id); };
@@ -55,7 +55,7 @@
     var year = +pragueToday().slice(0, 4);
     var years = [];
     var until = pragueToday().slice(5, 7) === '12' ? year + 1 : year;
-    for (var y = 2024; y <= until; y++) years.push(y);
+    for (var y = 2023; y <= until; y++) years.push(y);
     var json = function (url) {
       return fetch(url, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
     };
@@ -458,9 +458,9 @@
   // ---------- MĚSÍCE ----------
   function yearColors(years) {
     // čím novější rok, tím světlejší šedá – letošek je nejvýraznější
-    var pal = [C.y1, C.y2, C.y3];
+    var pal = C.yearPal;
     var out = {};
-    years.forEach(function (y, i) { out[y] = pal[Math.max(0, pal.length - years.length + i)] || C.y1; });
+    years.forEach(function (y, i) { out[y] = pal[Math.max(0, pal.length - years.length + i)] || pal[0]; });
     return out;
   }
   function renderMonths() {
@@ -469,36 +469,111 @@
     var years = [];
     days.forEach(function (d) { var y = d.date.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
     var col = yearColors(years);
-    var neg = {}, pk = {}, cnt = {};
-    years.forEach(function (y) { neg[y] = new Array(12).fill(null); pk[y] = new Array(12).fill(null); cnt[y] = new Array(12).fill(0); });
+    var neg = {};
+    years.forEach(function (y) { neg[y] = new Array(12).fill(null); });
     days.forEach(function (d) {
       var y = d.date.slice(0, 4), m = +d.date.slice(5, 7) - 1;
       neg[y][m] = (neg[y][m] || 0) + d.negHours;
-      if (d.pm) { pk[y][m] = (pk[y][m] || 0) + d.pm.czk; cnt[y][m]++; }
     });
-    years.forEach(function (y) { pk[y] = pk[y].map(function (v, m) { return cnt[y][m] ? Math.round(v / cnt[y][m]) : null; }); });
     var partial = last.slice(0, 7);
     var legend = years.map(function (y) { return '<span><i class="sw" style="background:' + col[y] + '"></i>' + y + '</span>'; }).join('') +
       '<span class="muted">' + MONTHS[+partial.slice(5) - 1] + ' ' + partial.slice(0, 4) + ' zatím neúplný</span>';
-    $('negLegend').innerHTML = legend; $('monthLegend').innerHTML = legend;
-    var mk = function (id, src, fmt, unit) {
-      chart(id).setOption(Object.assign({}, base, {
-        grid: { left: 58, right: 8, top: 16, bottom: 28 },
-        tooltip: Object.assign({}, base.tooltip, { trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,.05)' } },
-          formatter: function (ps) {
-            return '<b>' + MONTHS[ps[0].dataIndex] + '</b><br>' + ps.map(function (p) {
-              return '<span style="color:' + col[p.seriesName] + '">●</span> ' + p.seriesName + ': ' + (p.value === null || p.value === undefined ? '–' : fmt(p.value) + ' ' + unit);
-            }).join('<br>');
-          } }),
-        xAxis: axisStyle({ type: 'category', data: MONTHS, splitLine: { show: false } }),
-        yAxis: id === 'chartNeg' ? axisStyle({ type: 'value' }) : kcAxis(),
-        series: years.map(function (y) {
-          return { type: 'bar', name: y, data: src[y], itemStyle: { color: col[y], borderRadius: [4, 4, 0, 0] }, barGap: '12%', barCategoryGap: '30%' };
-        })
-      }), true);
-    };
-    mk('chartNeg', neg, function (v) { return Math.round(v); }, 'h');
-    mk('chartMonth', pk, function (v) { return kc(v); }, 'Kč/MWh');
+    $('negLegend').innerHTML = legend;
+    chart('chartNeg').setOption(Object.assign({}, base, {
+      grid: { left: 58, right: 8, top: 16, bottom: 28 },
+      tooltip: Object.assign({}, base.tooltip, { trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,.05)' } },
+        formatter: function (ps) {
+          return '<b>' + MONTHS[ps[0].dataIndex] + '</b><br>' + ps.map(function (p) {
+            return '<span style="color:' + col[p.seriesName] + '">●</span> ' + p.seriesName + ': ' + (p.value === null || p.value === undefined ? '–' : Math.round(p.value) + ' h');
+          }).join('<br>');
+        } }),
+      xAxis: axisStyle({ type: 'category', data: MONTHS, splitLine: { show: false } }),
+      yAxis: axisStyle({ type: 'value' }),
+      series: years.map(function (y) {
+        return { type: 'bar', name: y, data: neg[y], itemStyle: { color: col[y], borderRadius: [4, 4, 0, 0] }, barGap: '12%', barCategoryGap: '25%' };
+      })
+    }), true);
+  }
+
+  // ---------- PRŮMĚRY PO MĚSÍCÍCH ----------
+  var MONTHS_LONG = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
+  var METRIC = {
+    am: { label: 'Dopolední špička', get: function (d) { return d.am ? d.am.czk : null; } },
+    pm: { label: 'Odpolední špička', get: function (d) { return d.pm ? d.pm.czk : null; } },
+    avg: { label: 'Průměrná cena dne', get: function (d) { return d.avg; } }
+  };
+  function monthlyStats(metric) {
+    var last = lastStatDate();
+    var days = state.all.days.filter(function (d) { return d.date <= last; });
+    var acc = {}, years = [];
+    days.forEach(function (d) {
+      var y = d.date.slice(0, 4), m = +d.date.slice(5, 7) - 1, v = METRIC[metric].get(d);
+      if (years.indexOf(y) < 0) years.push(y);
+      if (v === null || v === undefined || isNaN(v)) return;
+      var a = acc[y] = acc[y] || { m: [], all: [] };
+      (a.m[m] = a.m[m] || []).push(v);
+      a.all.push(v);
+    });
+    var out = { years: years, months: {}, total: {}, partial: last.slice(0, 7) };
+    years.forEach(function (y) {
+      var a = acc[y] || { m: [], all: [] };
+      out.months[y] = MONTHS.map(function (_, m) { return a.m[m] && a.m[m].length ? A.mean(a.m[m]) : null; });
+      out.total[y] = a.all.length ? A.mean(a.all) : null;
+    });
+    return out;
+  }
+  function renderMonthly() {
+    var st = monthlyStats(state.metric), col = yearColors(st.years);
+    var lastY = st.years[st.years.length - 1];
+    chart('chartMonths').setOption(Object.assign({}, base, {
+      grid: { left: 64, right: 56, top: 16, bottom: 28 },
+      tooltip: Object.assign({}, base.tooltip, { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.text3 } },
+        formatter: function (ps) {
+          return '<b>' + MONTHS_LONG[ps[0].dataIndex] + '</b> · ' + METRIC[state.metric].label + '<br>' + ps.slice().reverse().map(function (p) {
+            return '<span style="color:' + col[p.seriesName] + '">●</span> ' + p.seriesName + ': ' + (p.value === null || p.value === undefined ? '–' : '<b>' + kc(p.value) + '</b> Kč/MWh');
+          }).join('<br>');
+        } }),
+      xAxis: axisStyle({ type: 'category', data: MONTHS, boundaryGap: false, splitLine: { show: false } }),
+      yAxis: kcAxis(),
+      series: st.years.map(function (y) {
+        var cur = y === lastY;
+        return {
+          type: 'line', name: y, data: st.months[y].map(function (v) { return v === null ? null : Math.round(v); }),
+          lineStyle: { color: col[y], width: cur ? 3 : 2 }, itemStyle: { color: col[y] },
+          symbol: 'circle', symbolSize: cur ? 8 : 6, z: cur ? 10 : 2, connectNulls: false,
+          endLabel: { show: true, formatter: y, color: col[y], fontSize: 12, fontWeight: cur ? 600 : 400 }
+        };
+      })
+    }), true);
+    $('monthsLegend').innerHTML = st.years.map(function (y) {
+      return '<span><i class="sw" style="background:' + col[y] + '"></i>' + y + '</span>';
+    }).join('');
+
+    // tabulka: měsíce × roky, nejvyšší a nejnižší měsíc každého roku zvýrazněný
+    var head = '<tr><th>Měsíc</th>' + st.years.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr>';
+    var ext = {};
+    st.years.forEach(function (y) {
+      var v = st.months[y].filter(function (x) { return x !== null; });
+      ext[y] = v.length >= 3 ? { hi: Math.max.apply(null, v), lo: Math.min.apply(null, v) } : null;
+    });
+    var body = MONTHS_LONG.map(function (name, m) {
+      return '<tr><td>' + name + '</td>' + st.years.map(function (y) {
+        var v = st.months[y][m];
+        if (v === null) return '<td>–</td>';
+        var cls = ext[y] && v === ext[y].hi ? 'hi' : ext[y] && v === ext[y].lo ? 'lo' : (y === lastY ? 'cur' : '');
+        var prev = st.months[String(+y - 1)];
+        var p = prev && prev[m] ? Math.round((v - prev[m]) / Math.abs(prev[m]) * 100) : null;
+        var ptxt = p === null ? '' : '<span class="p">' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + ' %</span>';
+        var mark = (y + '-' + ('0' + (m + 1)).slice(-2)) === st.partial ? '*' : '';
+        return '<td class="' + cls + '">' + kc(v) + mark + ptxt + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    var total = '<tr class="total"><td>Celý rok</td>' + st.years.map(function (y) {
+      return '<td>' + kc(st.total[y]) + (y === st.partial.slice(0, 4) ? '*' : '') + '</td>';
+    }).join('') + '</tr>';
+    $('monthTable').innerHTML = '<thead>' + head + '</thead><tbody>' + body + total + '</tbody>';
+    $('monthNote').textContent = 'Kč/MWh. ' + METRIC[state.metric].label + ' – průměr přes dny v měsíci. Malé procento = změna proti stejnému měsíci předchozího roku. ' +
+      'Červeně nejdražší a zeleně nejlevnější měsíc daného roku. * Měsíc a rok ještě nejsou kompletní.';
   }
 
   // ---------- stáří dat ----------
@@ -571,7 +646,7 @@
     $(id).onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       [].forEach.call($(id).querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
-      state[key] = b.dataset.r || b.dataset.n;
+      state[key] = b.dataset.r || b.dataset.n || b.dataset.m;
       if (key === 'ext') state.ext = +state.ext;
       cb();
     };
@@ -594,6 +669,7 @@
     seg('extSeg', 'ext', renderExtremes);
     seg('heatSeg', 'heat', renderHeat);
     seg('whenSeg', 'when', renderWhen);
+    seg('monthSeg', 'metric', renderMonthly);
     window.addEventListener('resize', function () { Object.keys(charts).forEach(function (k) { charts[k].resize(); }); });
   }
 
@@ -613,7 +689,7 @@
       var urlDay = dayFromUrl();
       setDay(urlDay && state.all.byDate[urlDay] ? urlDay : state.heroDate);
       renderTrendChart(); renderExtremes(); renderTrend();
-      renderHeat(); renderWhen(); renderWeek(); renderMonths();
+      renderMonthly(); renderHeat(); renderWhen(); renderWeek(); renderMonths();
       renderFreshness(r.meta);
     }).catch(function (e) {
       console.error(e);
